@@ -1,0 +1,12 @@
+{
+  "title": "API Sentinel",
+  "description": "Test, monitor, and analyze API reliability from one platform, helping developers and teams detect failures early and keep services performing smoothly.",
+  "language": "en",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
