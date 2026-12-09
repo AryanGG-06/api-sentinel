@@ -7,9 +7,11 @@
   "scripts": {
     "dev:api": "tsx watch src/server.ts",
     "dev:worker": "tsx watch src/worker.ts",
+    "dev:all": "tsx watch src/startAll.ts",
     "build": "tsc",
     "start:api": "node dist/server.js",
     "start:worker": "node dist/worker.js",
+    "start:all": "node dist/startAll.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",

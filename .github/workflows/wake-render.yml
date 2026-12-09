@@ -1,0 +1,38 @@
+name: Wake Render Backend
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wake-render
+  cancel-in-progress: false
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake Render API via health endpoint
+        env:
+          RENDER_API_URL: ${{ vars.RENDER_API_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${RENDER_API_URL:-}" ]; then
+            echo "RENDER_API_URL repository variable is not set." >&2
+            exit 1
+          fi
+
+          base_url="${RENDER_API_URL%/}"
+          curl --fail-with-body --show-error --silent \
+            --connect-timeout 15 \
+            --max-time 30 \
+            --retry 4 \
+            --retry-delay 10 \
+            --retry-all-errors \
+            "${base_url}/api/v1/health"
+          echo ""

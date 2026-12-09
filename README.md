@@ -219,6 +219,31 @@ API Sentinel supports an optional, on-demand Gemini failure analysis panel in th
 - **Server-side credentials & workspace control**: `GEMINI_API_KEY` is read only on the backend (`x-goog-api-key` header) and never exposed to browser code. Workspace owners can also enable or disable AI failure analysis per workspace under **Settings -> Workspace preferences**.
 - **Hypotheses, not confirmed causes**: Model responses are schema-validated, stripped of HTML, cached per failure signature to avoid duplicate calls, and labeled as AI-generated hypotheses.
 
+## Demo Deployment (Render Free Tier + GitHub Actions)
+
+For a demo-oriented, single-service free-tier deployment on Render, `backend` provides `npm run start:all` to run both the Express API server and the BullMQ monitoring worker in the same Node.js process (reconciling schedules from MongoDB on startup and shutting down gracefully on `SIGTERM`/`SIGINT`). For separate API and worker services in production, `npm run start:api` and `npm run start:worker` remain available.
+
+### 1. Create the Render Web Service
+
+- **Root Directory**: `backend`
+- **Build Command**: `npm ci --include=dev && npm run build`
+- **Start Command**: `npm run start:all`
+- **Environment Variables**: Configure the required production variables in Render (`NODE_ENV=production`, `MONGODB_URI`, `REDIS_URL`, `HEADER_ENCRYPTION_KEY`, `FRONTEND_ORIGIN`, `ALLOW_DEV_API_KEY_AUTH=false`, `ALLOW_INSECURE_DEV_AUTH=false`, and optional `GEMINI_*` settings). Do not commit `.env` files or secrets.
+
+### 2. Configure the GitHub Actions Wake Workflow
+
+The repository includes [`.github/workflows/wake-render.yml`](.github/workflows/wake-render.yml), which sends a retrying HTTP request to `${RENDER_API_URL}/api/v1/health` every 5 minutes (`schedule`) and on manual `workflow_dispatch` runs (with minimal permissions and concurrency locking to avoid overlapping runs):
+
+1. In your GitHub repository, open **Settings -> Secrets and variables -> Actions -> Variables**.
+2. Create a repository variable named `RENDER_API_URL` set to your Render service's base URL **without a trailing slash** (for example, `https://api-sentinel-demo.onrender.com`). Do not store database credentials or application secrets in the workflow.
+3. Open the **Actions** tab, select **Wake Render Backend**, click **Enable workflow** if prompted, and use **Run workflow** to verify that `${RENDER_API_URL}/api/v1/health` returns HTTP `200`.
+
+### Best-Effort & Free-Tier Caveats
+
+- **Best-effort demo setup**: GitHub Actions `schedule` triggers are not guaranteed to run at exact 5-minute intervals—runs can be delayed or skipped during high platform load, and GitHub automatically disables scheduled workflows after 60 days of repository inactivity.
+- **Render free instance hours**: Keeping a free Render Web Service awake continuously consumes Render's included monthly free instance hours and may exhaust or exceed free usage limits.
+- **Sleep / cold-start behavior**: If the free Render service sleeps or restarts, background monitoring pauses until the next HTTP request or wake ping spins the service back up and the worker reconciles schedules from MongoDB.
+
 ## Testing & Building
 
 ```bash
